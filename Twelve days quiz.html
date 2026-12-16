@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Twelve days quiz</title>
+<meta name="claude:search" content="A Christmas quiz game about the song The Twelve Days of Christmas. Players answer twelve multiple-choice questions, one for each day, and light up rows of ornaments on a big tree. It has helpers for removing two answers, getting a hint and counting group votes. Cranberry red page with a green tree; a trivia ladder game for a group or one player.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#8a1230;--deep:#640a20;--snow:#fff7f2;--ink:#3b0613;--gold:#ffc945;--silver:#d5dfe8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--snow);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{min-height:100%;max-width:1280px;margin:auto;padding:20px max(3vw,16px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,48px);align-items:center}
+#tree{width:100%;max-height:calc(100vh - 40px);display:block}
+.b{fill:#0b4530;transition:fill .4s}.gold .b{fill:var(--gold)}.silver .b{fill:var(--silver)}
+.now .b{fill:#0b4530;stroke:#fff;stroke-width:2.5;animation:p 1.4s infinite}
+@keyframes p{50%{stroke-opacity:.25}}
+.n{fill:#f3b9c5;font:800 17px Nunito,sans-serif;text-anchor:middle}.now .n{fill:#fff;font-size:22px}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);align-content:start}#tree{max-height:290px}}
+</style>
+<main>
+<svg id="tree" viewBox="0 0 420 590" role="img" aria-label="Christmas tree with twelve rows of ornaments, one row for each day"></svg>
+<style>
+#play,#end{display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+h1{font-size:24px}h2{font-size:clamp(28px,3.6vw,44px)}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#opts button{background:var(--snow);color:var(--ink);border-radius:16px;padding:14px 16px;min-height:72px;text-align:left;font-size:clamp(17px,1.6vw,20px);font-weight:800;line-height:1.25;display:flex;gap:12px;align-items:center;box-shadow:0 5px 0 var(--deep)}
+#opts b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--bg);color:#fff;display:grid;place-items:center}
+#opts button:hover:enabled{background:#ffe3d6}
+#opts button.pick{background:var(--gold)}
+#opts button.right{background:var(--gold);outline:4px solid #fff}
+#opts button.out{background:var(--deep);color:#d998a7;box-shadow:none;text-decoration:line-through;cursor:default}
+#opts button.out b{background:#7d1a34}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{background:var(--deep);border-radius:99px;padding:8px 18px;font-weight:800}
+.row button:disabled{opacity:.6;text-decoration:line-through;cursor:default}
+.go{background:var(--gold)!important;color:var(--ink);border-radius:99px;padding:12px 28px;font-size:20px;font-weight:800;align-self:flex-start}
+.go:disabled{background:var(--deep)!important;color:#d998a7;cursor:default}
+#msg{min-height:80px;font-size:18px;max-width:62ch}
+#votes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#votes button{background:var(--deep);border-radius:12px;padding:8px;font-weight:800}
+#votes span{display:block;font:400 28px/1.1 "Lilita One",sans-serif;color:var(--gold)}
+#list{margin:0;padding:0;list-style:none;columns:2;column-gap:24px}#list li{break-inside:avoid;padding:3px 0}
+@media(max-width:460px){#opts{grid-template-columns:minmax(0,1fr)}#opts button{min-height:56px}#list{columns:1}}
+</style>
+<section id="play">
+<header><h1>The Twelve Days quiz</h1><p id="score"></p></header>
+<h2 id="q"></h2>
+<div id="opts"></div>
+<div class="row" id="help">
+<button id="half">Remove two</button><button id="hint">Hint</button><button id="ask">Ask the group</button></div>
+<div id="votes" hidden></div>
+<p id="msg" aria-live="polite"></p>
+<button class="go" id="go">Lock it in</button>
+</section>
+<section id="end" hidden>
+<h2 id="et"></h2><p id="es"></p><ul id="list"></ul>
+<p>The song repeats every earlier gift each day. Add them all up and you get 364 gifts, one for almost every day of the year.</p>
+<button class="go" id="again">Play again</button>
+</section>
+</main>
+<script>
+{
+const W=['One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
+// right answer, three wrong answers, hint, fact
+const Q=[
+['A partridge in a pear tree',['A parrot in a palm tree','A penguin in a pine tree','A pigeon in a plum tree'],'This small round bird is sitting in a fruit tree.','Real partridges usually live on the ground, so this one is a bit of a rebel.'],
+['Two turtle doves',['Two tiny turtles','Two talking parrots','Two snow owls'],'The name has two animals in it, but only one is real here.','There are no turtles here. A turtle dove is a small bird, and pairs are a symbol of love.'],
+['Three French hens',['Three Spanish roosters','Three wise ducks','Three Italian geese'],'Think of a farm near Paris.','They are chickens from France. That makes three days of birds in a row.'],
+['Four calling birds',['Four singing cats','Four ringing phones','Four flying reindeer'],'Still birds! These ones are noisy.','In older versions they were “colly birds”. Colly meant black, like coal.'],
+['Five gold rings',['Five silver bells','Five golden eggs','Five shiny stars'],'You can wear them on your fingers.','This is the line everyone sings slowly and very loudly.'],
+['Six geese a-laying',['Six geese a-swimming','Six hens a-cooking','Six ducks a-dancing'],'They are making breakfast.','“A-laying” is an old way to say “laying”. They are laying eggs.'],
+['Seven swans a-swimming',['Seven swans a-singing','Seven seals a-sleeping','Seven fish a-swimming'],'Big white birds, doing what they do on a lake.','These are the last birds in the song. From here on, the gifts are people.'],
+['Eight maids a-milking',['Eight cooks a-baking','Eight cows a-mooing','Eight maids a-sweeping'],'You will need some cows for this job.','The song never says who brings the cows.'],
+['Nine ladies dancing',['Nine lords a-leaping','Nine ladies singing','Nine drummers drumming'],'There is music, and they are moving to it.','Two of the wrong answers are real gifts. They just come on a later day.'],
+['Ten lords a-leaping',['Ten pipers piping','Ten lords a-sleeping','Ten kings a-riding'],'“Leaping” means jumping high.','Picture ten rich men jumping around your living room.'],
+['Eleven pipers piping',['Eleven drummers drumming','Eleven plumbers fixing','Eleven bakers baking'],'They play a musical instrument that you blow into.','A piper plays the pipes, such as a flute or bagpipes.'],
+['Twelve drummers drumming',['Twelve trumpets blowing','Twelve dancers spinning','Twelve singers singing'],'The last gift is also the loudest one.','Twelve drummers is a noisy way to end Christmas.']];
+const $=i=>document.getElementById(i),L='ABCD';
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let s;
+const fresh=()=>({d:0,res:[],used:{},order:Q.map(q=>shuf([q[0],...q[1]])),out:[],pick:-1,done:false,miss:false,votes:null,msg:'Pick an answer, then lock it in.'});
+function tree(){
+  const y=n=>100+(n-1)*36;let h='';
+  for(const [a,b,r] of [[30,60,3],[395,90,4],[60,250,3],[380,300,3],[20,400,4],[400,470,3],[110,30,3],[330,170,4],[90,160,3],[310,40,3]])h+=`<circle cx="${a}" cy="${b}" r="${r}" fill="#fff" opacity=".55"/>`;
+  h+='<ellipse cx="220" cy="574" rx="200" ry="16" fill="#640a20"/><path d="M198 500h44v72h-44z" fill="#6b3a22"/><path d="M222 500h20v72h-20z" fill="#4e2817"/>';
+  for(let k=3;k>=0;k--){const t=y(3*k+1)-(k?34:40),b=y(3*k+3)+22,w=(3*k+2)*13+34,u=k?(3*k)*13-4:0;
+    const p=o=>`M${220-u} ${t+o}Q${220-u-6} ${b-30+o} ${220-w} ${b+o}Q${220-w/2} ${b+18+o} 220 ${b+6+o}Q${220+w/2} ${b+18+o} ${220+w} ${b+o}Q${220+u+6} ${b-30+o} ${220+u} ${t+o}Z`;
+    h+=`<path d="${p(9)}" fill="#0a3d2a"/><path d="${p(0)}" fill="${['#23815a','#1e7752','#1a6d4a','#166342'][k]}"/>`}
+  for(let n=1;n<=12;n++){const st=s.d===n-1&&!s.res[n-1]?'now':s.res[n-1]||'';
+    h+=`<g class="${st}"><text class="n" x="18" y="${y(n)+6}">${n}</text>`;
+    for(let i=0;i<n;i++){const x=220+(i-(n-1)/2)*26;h+=`<circle class="b" cx="${x}" cy="${y(n)}" r="10"/>`;if(s.res[n-1])h+=`<circle cx="${x-3}" cy="${y(n)-3}" r="2.6" fill="#fff"/>`}h+='</g>'}
+  h+='<path d="M220 18l8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2z" fill="#ffc945"/><path d="M220 18v42l-18 11 5-20-15-13 20-2z" fill="#ffe08a"/>';
+  h+='<path d="M60 530h52v44H60z" fill="#fff7f2"/><path d="M81 530h10v44H81zM56 522h60v10H56z" fill="#ffc945"/><path d="M318 516h62v58h-62z" fill="#d5dfe8"/><path d="M343 516h12v58h-12zM313 507h72v11h-72z" fill="#8a1230"/>';
+  $('tree').innerHTML=h}
+function draw(){
+  tree();const over=s.d>11;$('play').hidden=over;$('end').hidden=!over;
+  const g=s.res.filter(r=>r==='gold').length;
+  if(over){$('et').textContent=g===12?'Perfect! All twelve in gold.':g>7?'Your tree looks beautiful.':'The tree is lit. Merry Christmas!';
+    $('es').textContent=`You got ${g} of 12 right on the first try.`;
+    $('list').innerHTML=Q.map(q=>`<li>${q[0]}</li>`).join('');return}
+  $('score').textContent=`Day ${s.d+1} of 12. Gold rows: ${g}`;
+  $('q').textContent=s.d?`On day ${s.d+1}, which ${W[s.d].toLowerCase()} arrive?`:'On day 1, what is the very first gift?';
+  const right=Q[s.d][0];
+  $('opts').innerHTML=s.order[s.d].map((o,i)=>{const out=s.out.includes(i)||(s.done&&o!==right);
+    return `<button data-i="${i}" class="${out?'out':s.done?'right':s.pick===i?'pick':''}" aria-pressed="${s.pick===i}" ${out||s.done?'disabled':''}><b>${L[i]}</b>${o}</button>`}).join('');
+  for(const k of ['half','hint','ask'])$(k).disabled=!!s.used[k]||s.done;
+  $('votes').hidden=!s.votes;
+  if(s.votes)$('votes').innerHTML=s.votes.map((v,i)=>`<button data-v="${i}" aria-label="Add a vote for ${L[i]}">${L[i]} +1<span>${v}</span></button>`).join('');
+  $('msg').textContent=s.msg;
+  $('go').textContent=s.done?(s.d===11?'See the tree':'Next day'):'Lock it in';$('go').disabled=!s.done&&s.pick<0}
+function go(){
+  if(s.d>11)return;
+  if(s.done){s.d++;s.out=[];s.pick=-1;s.done=s.miss=false;s.votes=null;s.msg='Pick an answer, then lock it in.';return draw()}
+  if(s.pick<0)return;
+  const q=Q[s.d];
+  if(s.order[s.d][s.pick]===q[0]){s.done=true;s.res[s.d]=s.miss?'silver':'gold';s.msg=(s.miss?'Yes! That row is silver. ':'Yes! That row is gold. ')+q[3]}
+  else{s.out.push(s.pick);s.pick=-1;s.miss=true;s.msg='Not that one. Try again, and you can still win a silver row.'}
+  draw()}
+const pick=i=>{if(s.d<12&&!s.done&&!s.out.includes(i)){s.pick=i;draw()}};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)};
+$('votes').onclick=e=>{const b=e.target.closest('button');if(b){s.votes[b.dataset.v]++;draw()}};
+$('go').onclick=go;
+$('half').onclick=()=>{s.used.half=true;const w=shuf([0,1,2,3].filter(i=>s.order[s.d][i]!==Q[s.d][0]&&!s.out.includes(i)));s.out.push(...w.slice(0,Math.min(2,w.length)));if(s.out.includes(s.pick))s.pick=-1;s.msg='Two wrong answers are gone.';draw()};
+$('hint').onclick=()=>{s.used.hint=true;s.msg='Hint: '+Q[s.d][2];draw()};
+$('ask').onclick=()=>{s.used.ask=true;s.votes=[0,0,0,0];s.msg='Everyone, type A, B, C or D in the chat. Host, click a letter to count each vote.';draw()};
+$('again').onclick=()=>{s=fresh();draw()};
+addEventListener('keydown',e=>{const i=L.indexOf(e.key.toUpperCase());if(e.key.length===1&&i>=0&&!e.ctrlKey&&!e.metaKey)pick(i);else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')go()});
+const start=d=>{s=d&&d.order?d:fresh();draw()};
+window.claude?.hot?.snapshot?.(()=>s);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
